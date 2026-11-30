@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Browser-only client for Google and Microsoft 365 mail, calendar, tasks and contacts",
   "scripts": {
-    "test": "vitest run",
+    "test": "node scripts/test.mjs",
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
