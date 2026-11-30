@@ -35,6 +35,7 @@ import { TagChip, TagDialog, tagColor } from './Tags'
 import { MailTaskDialog } from '../tasks/MailTaskDialog'
 import { AddressMenu } from './AddressMenu'
 import { MessageBody } from './MessageBody'
+import { printConversation } from './print'
 import { SnoozeDialog } from './SnoozeDialog'
 import { goMail, isMixed, mailHref, parseMailParams, sameView, uiFolder, viewTarget, type MailView, type UiFolder } from './routes'
 import { folderKinds, type FolderKind, type ListTarget, type MailMessage, type MailSummary } from './types'
@@ -1015,6 +1016,15 @@ function ThreadView({ view, accountId, threadId }: { view: MailView; accountId: 
         {messages.some(conversationScope.move('archive')) && <IconButton icon="drive_file_move" label={t('mail.moveTo')} onClick={() => setMoving(true)} />}
         <IconButton icon="label" label={t('tags.action')} onClick={() => setTagging(true)} />
         {latest && !latest.isDraft && <IconButton icon="add_task" label={t('tasks.addFromMail')} onClick={() => setTaskFrom(latest)} />}
+        <IconButton
+          icon="print"
+          label={t('mail.print')}
+          onClick={() =>
+            void printConversation(messages, latest?.subject ?? '').catch((e) =>
+              useStatus.getState().toast({ tone: 'error', message: t('mail.printFailed', { reason: (e as Error).message }) }),
+            )
+          }
+        />
         <span className="spacer" />
         {account && (
           <span className="thread__account body-small" style={{ borderColor: account.color }}>

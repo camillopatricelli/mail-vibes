@@ -23,6 +23,9 @@ export interface SanitizedEmail {
   srcdoc: string
   blockedImages: number
   hasQuoted: boolean
+  /** The pieces of srcdoc, for printing: the email's own (cleaned) styles and the body markup */
+  css: string
+  body: string
 }
 
 const REMOTE = /^(https?:)?\/\//i
@@ -36,7 +39,7 @@ function cleanCss(css: string, allowRemote: boolean) {
 }
 
 /** Baseline styles inside the email frame (emails are rendered on white, as in Gmail). */
-const FRAME_CSS = `
+export const FRAME_CSS = `
 html{background:#fff;color:#202124;}
 body{margin:0;padding:0 2px;font:14px/1.5 Roboto,Arial,sans-serif;overflow-wrap:anywhere;}
 img{max-width:100%;height:auto;}
@@ -129,8 +132,9 @@ export function sanitizeEmail(html: string, opts: SanitizeOptions): SanitizedEma
     if (!hasQuoted) wrap.replaceWith(...wrap.childNodes)
   }
 
-  const srcdoc = `<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>${FRAME_CSS}</style><style>${styles.replace(/<\/style/gi, '')}</style><style>${FRAME_SIZING_CSS}</style></head><body>${container.innerHTML}</body></html>`
-  return { srcdoc, blockedImages: blocked, hasQuoted }
+  const css = styles.replace(/<\/style/gi, '')
+  const srcdoc = `<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>${FRAME_CSS}</style><style>${css}</style><style>${FRAME_SIZING_CSS}</style></head><body>${container.innerHTML}</body></html>`
+  return { srcdoc, blockedImages: blocked, hasQuoted, css, body: container.innerHTML }
 }
 
 /** Sanitizes HTML that will be placed in the compose editor (e.g. an existing draft). */

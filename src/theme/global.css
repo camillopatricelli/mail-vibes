@@ -92,3 +92,54 @@ a {
 .skip-link { position: fixed; left: 8px; top: -60px; z-index: 1000; padding: 10px 16px; border-radius: var(--md-sys-shape-sm); background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font-weight: 500; text-decoration: none; }
 .skip-link:focus { top: 8px; outline: 2px solid var(--md-sys-color-on-primary); outline-offset: -4px; }
 main:focus { outline: none; }
+
+/* Printing a conversation (mail/print.ts): only its print block goes on paper. */
+#mv-print {
+  display: none;
+}
+@media print {
+  html.is-printing,
+  html.is-printing body {
+    height: auto;
+    background: #fff;
+    color: #202124;
+  }
+  html.is-printing body > :not(#mv-print) {
+    display: none !important;
+  }
+  html.is-printing #mv-print {
+    display: block;
+  }
+  #mv-print h1 {
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 400;
+    margin: 0;
+  }
+  .mv-print__count {
+    margin: 2px 0 0;
+    color: #5f6368;
+    font-size: 12px;
+  }
+  .mv-print__message {
+    border-top: 1px solid #ccc;
+    margin-top: 16px;
+    padding-top: 12px;
+  }
+  .mv-print__message dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0 8px;
+    margin: 0 0 12px;
+    font-size: 12px;
+    line-height: 18px;
+    break-inside: avoid;
+  }
+  .mv-print__message dt {
+    color: #5f6368;
+  }
+  .mv-print__message dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
