@@ -194,6 +194,7 @@ const en = {
     empty: 'Nothing in this folder.',
     unreadOnly: 'Unread',
     noUnreadHere: 'No unread messages here.',
+    pecChip: 'PEC',
     snooze: 'Snooze',
     resnooze: 'Snooze until another time',
     unsnooze: 'Back to the Inbox now',

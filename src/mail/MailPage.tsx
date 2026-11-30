@@ -22,6 +22,7 @@ import {
   useAllFolders,
   useAllTags,
   useFolders,
+  mailAccounts,
   useMergedFolder,
   useThread,
   useUnreadCounts,
@@ -578,10 +579,15 @@ function MailList({ view }: { view: MailView }) {
   // Drafts and scheduled messages have no read state worth filtering on.
   const canFilterUnread = folder !== 'drafts' && folder !== 'scheduled'
   const unread = unreadOnly.on && canFilterUnread
+  // The "PEC" chip appears when the shown accounts mix PEC and ordinary mailboxes (not in one account's own folder).
+  const hidePec = useSettings((s) => s.hidePec)
+  const shownAccounts = mailAccounts(useSettings((s) => s.accounts))
+  const hasPecChoice = view.kind !== 'custom' && shownAccounts.some((a) => a.imap?.pec) && shownAccounts.some((a) => !a.imap?.pec)
   const { accounts, threads, hasMore, isLoading, isFetching, errors, loadMore, refresh } = useMergedFolder(
     viewTarget(view),
     view.kind === 'custom' ? view.accountId : undefined,
     unread,
+    hidePec && hasPecChoice,
   )
   const accountMap = useAccountMap()
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -639,6 +645,11 @@ function MailList({ view }: { view: MailView }) {
             {canFilterUnread && (
               <FilterChip selected={unreadOnly.on} onToggle={unreadOnly.toggle}>
                 {t('mail.unreadOnly')}
+              </FilterChip>
+            )}
+            {hasPecChoice && (
+              <FilterChip selected={!hidePec} onToggle={() => useSettings.getState().update({ hidePec: !hidePec })}>
+                {t('mail.pecChip')}
               </FilterChip>
             )}
             {isFetching && <Spinner size={18} label={t('mail.loading')} />}

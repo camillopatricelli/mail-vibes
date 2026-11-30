@@ -111,10 +111,12 @@ export async function fetchList(accountId: string, target: ListTarget, count: nu
  * account that still has more to load are shown — otherwise an account with older mail could
  * appear "complete" while another account's messages from the same period are not loaded yet.
  */
-export function useMergedFolder(folder: ListTarget, onlyAccountId?: string, unread = false) {
+export function useMergedFolder(folder: ListTarget, onlyAccountId?: string, unread = false, hidePec = false) {
   const allAccounts = useSettings((s) => s.accounts)
   // A user folder belongs to one account and is shown even if that account is filtered out.
-  const accounts = onlyAccountId ? allAccounts.filter((a) => a.id === onlyAccountId && isMailCapable(a.id)) : mailAccounts(allAccounts)
+  const accounts = onlyAccountId
+    ? allAccounts.filter((a) => a.id === onlyAccountId && isMailCapable(a.id))
+    : mailAccounts(allAccounts).filter((a) => !(hidePec && a.imap?.pec))
   const pollSec = useSettings((s) => s.pollIntervalSec)
   const [counts, setCounts] = useState<Record<string, number>>({})
   const key = `${targetKey(folder)}|${unread}`

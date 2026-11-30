@@ -196,6 +196,7 @@ const it: Messages = {
     loading: 'Caricamento…',
     unreadOnly: 'Da leggere',
     noUnreadHere: 'Nessun messaggio da leggere qui.',
+    pecChip: 'PEC',
     empty: 'Nessun messaggio in questa cartella.',
     snooze: 'Posticipa',
     resnooze: 'Posticipa a un altro momento',
