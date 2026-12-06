@@ -1,6 +1,7 @@
 import { AuthRequiredError } from '../../auth/errors'
 import i18n from '../../i18n'
 import { useSettings, type AccountSettings, type SpecialFolder } from '../../settings/store'
+import { NetworkError } from '../../providers/graph'
 import { useStatus } from '../../status/store'
 import { BridgeError } from './bridge'
 import { ImapClient, MailServerError } from './client'
@@ -151,12 +152,15 @@ class Session {
       this.drop()
       err = new AuthRequiredError(i18n.t('imap.passwordRejected', { reason: e.message }))
     } else if (e instanceof BridgeError) {
-      err = new Error(e.kind === 'key' ? i18n.t('imap.errKey') : e.kind === 'refused' ? i18n.t('imap.errRefused', { reason: e.message }) : i18n.t('imap.errBridgeUnreachable'))
+      err =
+        e.kind === 'key' || e.kind === 'refused'
+          ? new Error(e.kind === 'key' ? i18n.t('imap.errKey') : i18n.t('imap.errRefused', { reason: e.message }))
+          : new NetworkError(i18n.t('imap.errBridgeUnreachable'))
       if (!quiet) status.reportError(this.accountId, e.kind === 'key' || e.kind === 'refused' ? 'api' : 'network', err.message)
       return err
     } else if (e instanceof MailServerError && e.kind !== 'server') {
       this.drop()
-      err = new Error(e.kind === 'timeout' ? i18n.t('imap.errTimeout') : i18n.t('imap.errClosed'))
+      err = new NetworkError(e.kind === 'timeout' ? i18n.t('imap.errTimeout') : i18n.t('imap.errClosed'))
       if (!quiet) status.reportError(this.accountId, 'network', err.message)
       return err
     }

@@ -47,6 +47,18 @@ interface StatusState {
   dismissToast: (id: string) => void
 }
 
+/**
+ * A connection error is shown only if the account hasn't worked again within this time. When a
+ * phone wakes the app up or gets its connection back, the first requests often fail before the
+ * network is ready; the retries usually succeed a few seconds later, and the error would only flash.
+ */
+export const NETWORK_GRACE_MS = 20_000
+const networkTimers = new Map<string, ReturnType<typeof setTimeout>>()
+const stopNetworkTimer = (id: string) => {
+  clearTimeout(networkTimers.get(id))
+  networkTimers.delete(id)
+}
+
 let seq = 0
 const nextId = () => `t${++seq}`
 
@@ -55,16 +67,34 @@ export const useStatus = create<StatusState>()((set, get) => ({
   banners: [],
   toasts: [],
   markBusy: (id, busy) => set({ accounts: { ...get().accounts, [id]: { ...get().accounts[id], busy } } }),
-  reportSuccess: (id) =>
-    set({ accounts: { ...get().accounts, [id]: { ...get().accounts[id], busy: false, lastSuccessAt: Date.now(), error: undefined } } }),
-  reportError: (id, kind, message) =>
-    set({
-      accounts: {
-        ...get().accounts,
-        [id]: { ...get().accounts[id], busy: false, error: { kind, message, at: Date.now() } },
-      },
-    }),
-  clearError: (id) => set({ accounts: { ...get().accounts, [id]: { ...get().accounts[id], busy: false, error: undefined } } }),
+  reportSuccess: (id) => {
+    stopNetworkTimer(id)
+    set({ accounts: { ...get().accounts, [id]: { ...get().accounts[id], busy: false, lastSuccessAt: Date.now(), error: undefined } } })
+  },
+  reportError: (id, kind, message) => {
+    const show = () =>
+      set({ accounts: { ...get().accounts, [id]: { ...get().accounts[id], busy: false, error: { kind, message, at: Date.now() } } } })
+    // A connection error waits before being shown (see NETWORK_GRACE_MS), unless one is already
+    // shown; a success in the meantime cancels it.
+    if (kind === 'network' && get().accounts[id]?.error?.kind !== 'network') {
+      set({ accounts: { ...get().accounts, [id]: { ...get().accounts[id], busy: false } } })
+      if (!networkTimers.has(id))
+        networkTimers.set(
+          id,
+          setTimeout(() => {
+            networkTimers.delete(id)
+            show()
+          }, NETWORK_GRACE_MS),
+        )
+      return
+    }
+    stopNetworkTimer(id)
+    show()
+  },
+  clearError: (id) => {
+    stopNetworkTimer(id)
+    set({ accounts: { ...get().accounts, [id]: { ...get().accounts[id], busy: false, error: undefined } } })
+  },
   showBanner: (b) => set({ banners: [...get().banners.filter((x) => x.id !== b.id), b] }),
   dismissBanner: (id) => set({ banners: get().banners.filter((b) => b.id !== id) }),
   toast: (t) => {
