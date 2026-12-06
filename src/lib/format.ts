@@ -25,6 +25,13 @@ export function fullDate(ts: number) {
   })
 }
 
+/** The date and time in full, e.g. "Sunday, 6 December 2026, 08:15" ("Domenica 6 dicembre 2026, 08:15"). */
+export function longDateTime(ts: number) {
+  const date = new Date(ts).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const time = new Date(ts).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
+  return `${date.charAt(0).toLocaleUpperCase(locale()) + date.slice(1)}, ${time}`
+}
+
 /** A near date and time, e.g. "Tue 24 Nov, 09:00". */
 export function shortDateTime(ts: number) {
   const d = new Date(ts)

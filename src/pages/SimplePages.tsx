@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { appInfo } from '../config'
+import { longDateTime } from '../lib/format'
 import { href } from '../lib/router'
+import { useNow } from '../lib/time'
 import { useSettings } from '../settings/store'
 import { Card, Icon, type IconName } from '../ui/components'
 import { TodayMail } from '../mail/TodayMail'
@@ -19,6 +21,12 @@ function NoAccountsHint() {
   )
 }
 
+/** The page title: today's date and the time, kept current. */
+function TodayTitle() {
+  const now = useNow(5_000)
+  return <h1 className="headline-small page-title">{longDateTime(now)}</h1>
+}
+
 export function TodayPage() {
   const { t } = useTranslation()
   const panels: { icon: IconName; title: string; body: React.ReactNode }[] = [
@@ -28,7 +36,7 @@ export function TodayPage() {
   ]
   return (
     <div className="today">
-      <h1 className="headline-small page-title">{t('nav.today')}</h1>
+      <TodayTitle />
       <NoAccountsHint />
       <TodayWeather />
       <div className="today__panels">
