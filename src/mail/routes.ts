@@ -7,11 +7,14 @@ import { folderKinds, type FolderKind, type ListTarget } from './types'
  *   #/mail/f/<accountId>/<folderId>[/t/<accountId>/<threadId>]  one account's own folder
  *   #/mail/tag/<name>[/t/<accountId>/<threadId>]               a tag, all accounts
  *   #/mail/search/<text>[/t/<accountId>/<threadId>]            search results, all accounts
+ * A thread part may end with /<messageId>: that one message on its own (conversations turned off).
  */
 export type MailView = { kind: 'well'; folder: FolderKind } | { kind: 'custom'; accountId: string; folderId: string } | { kind: 'tag'; name: string } | { kind: 'search'; q: string }
 export interface ThreadRef {
   accountId: string
   threadId: string
+  /** Show only this message of the conversation */
+  messageId?: string
 }
 
 export function parseMailParams(params: string[]): { view: MailView; thread?: ThreadRef } {
@@ -30,13 +33,13 @@ export function parseMailParams(params: string[]): { view: MailView; thread?: Th
     view = { kind: 'well', folder: params[0] as FolderKind }
     rest = params.slice(1)
   }
-  const thread = rest[0] === 't' && rest[1] && rest[2] ? { accountId: rest[1], threadId: rest[2] } : undefined
+  const thread = rest[0] === 't' && rest[1] && rest[2] ? { accountId: rest[1], threadId: rest[2], ...(rest[3] ? { messageId: rest[3] } : {}) } : undefined
   return { view, thread }
 }
 
 export function mailHref(view: MailView, thread?: ThreadRef) {
   const base = view.kind === 'well' ? [view.folder] : view.kind === 'tag' ? ['tag', view.name] : view.kind === 'search' ? ['search', view.q] : ['f', view.accountId, view.folderId]
-  return href('mail', ...base, ...(thread ? ['t', thread.accountId, thread.threadId] : []))
+  return href('mail', ...base, ...(thread ? ['t', thread.accountId, thread.threadId, ...(thread.messageId ? [thread.messageId] : [])] : []))
 }
 
 export function goMail(view: MailView, thread?: ThreadRef) {

@@ -8,7 +8,7 @@ import { eventWhen } from '../calendar/format'
 import type { CalEvent } from '../calendar/types'
 import { displayName, listDate } from '../lib/format'
 import { useLocation } from '../lib/router'
-import { useMergedFolder } from '../mail/data'
+import { threadRef, useMergedFolder } from '../mail/data'
 import { mailHref, type MailView } from '../mail/routes'
 import { useSettings } from '../settings/store'
 import { useTasks, type ShownTask } from '../tasks/data'
@@ -61,7 +61,7 @@ function MailResults({ q }: { q: string }) {
         <ul className="today-list">
           {shown.map((th) => (
             <li key={th.key} style={{ borderLeftColor: colors.find((a) => a.id === th.accountId)?.color }}>
-              <a href={mailHref(view, { accountId: th.accountId, threadId: th.threadId })}>
+              <a href={mailHref(view, threadRef(th))}>
                 <span className="today-list__top">
                   <span className={th.unread ? 'body-medium today-list__from is-unread' : 'body-medium today-list__from'}>{th.participants.map(displayName).join(', ')}</span>
                   <span className="body-small muted">{listDate(th.date)}</span>

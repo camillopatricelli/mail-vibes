@@ -195,6 +195,8 @@ const en = {
     unreadOnly: 'Unread',
     noUnreadHere: 'No unread messages here.',
     pecChip: 'PEC',
+    threadsChip: 'Conversations',
+    messageGone: 'This message is no longer here.',
     snooze: 'Snooze',
     resnooze: 'Snooze until another time',
     unsnooze: 'Back to the Inbox now',

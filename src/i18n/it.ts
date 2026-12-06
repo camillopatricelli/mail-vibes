@@ -197,6 +197,8 @@ const it: Messages = {
     unreadOnly: 'Da leggere',
     noUnreadHere: 'Nessun messaggio da leggere qui.',
     pecChip: 'PEC',
+    threadsChip: 'Conversazioni',
+    messageGone: 'Questo messaggio non è più qui.',
     empty: 'Nessun messaggio in questa cartella.',
     snooze: 'Posticipa',
     resnooze: 'Posticipa a un altro momento',

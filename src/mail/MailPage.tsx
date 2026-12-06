@@ -25,6 +25,7 @@ import {
   mailAccounts,
   useMergedFolder,
   useThread,
+  threadRef,
   useUnreadCounts,
   wholeConversations,
   type ThreadSummary,
@@ -281,9 +282,14 @@ function itemsOf(threads: ThreadSummary[]) {
   return threads.flatMap((th) => th.messages.map((m) => ({ accountId: m.accountId, id: m.id })))
 }
 
-/** All messages of these conversations for an action (see wholeConversations); in the Bin and Spam, only those listed there. */
-function conversationItems(folder: UiFolder, threads: ThreadSummary[], scope: (m: ThreadMember) => boolean) {
-  return folder === 'trash' || folder === 'spam' ? Promise.resolve(threads.flatMap((th) => th.messages)) : wholeConversations(threads, scope)
+/**
+ * All messages of these conversations for an action (see wholeConversations); in the Bin and Spam,
+ * and for rows that are single messages (conversations turned off), only those listed.
+ */
+async function conversationItems(folder: UiFolder, threads: ThreadSummary[], scope: (m: ThreadMember) => boolean) {
+  const own = folder === 'trash' || folder === 'spam' ? threads : threads.filter((th) => th.messageId)
+  const whole = threads.filter((th) => !own.includes(th))
+  return [...own.flatMap((th) => th.messages), ...(whole.length ? await wholeConversations(whole, scope) : [])]
 }
 
 function SyncStatus({ accounts }: { accounts: AccountSettings[] }) {
@@ -369,7 +375,7 @@ function ThreadRow({
     if (selecting && isCompact()) return onSelect(!selected)
     if (folder === 'scheduled') void editScheduled(th)
     else if (folder === 'drafts' && th.hasDraft && th.messages.length === 1) void openDraft(th.accountId, th.messages[0].id)
-    else goMail(view, { accountId: th.accountId, threadId: th.threadId })
+    else goMail(view, threadRef(th))
   }
   const senders =
     folder === 'sent' || folder === 'drafts' || folder === 'scheduled'
@@ -582,6 +588,7 @@ function MailList({ view }: { view: MailView }) {
   const unread = unreadOnly.on && canFilterUnread
   // The "PEC" chip appears when the shown accounts mix PEC and ordinary mailboxes (not in one account's own folder).
   const hidePec = useSettings((s) => s.hidePec)
+  const mailThreads = useSettings((s) => s.mailThreads)
   const shownAccounts = mailAccounts(useSettings((s) => s.accounts))
   const hasPecChoice = view.kind !== 'custom' && shownAccounts.some((a) => a.imap?.pec) && shownAccounts.some((a) => !a.imap?.pec)
   const { accounts, threads, hasMore, isLoading, isFetching, errors, loadMore, refresh } = useMergedFolder(
@@ -653,6 +660,9 @@ function MailList({ view }: { view: MailView }) {
                 {t('mail.pecChip')}
               </FilterChip>
             )}
+            <FilterChip selected={mailThreads} onToggle={() => useSettings.getState().update({ mailThreads: !mailThreads })}>
+              {t('mail.threadsChip')}
+            </FilterChip>
             {isFetching && <Spinner size={18} label={t('mail.loading')} />}
             <span className="spacer" />
             <SyncStatus accounts={accounts} />
@@ -904,7 +914,8 @@ function MessageCard({ m, expanded, onToggle, account, onAddTask }: { m: MailMes
   )
 }
 
-function ThreadView({ view, accountId, threadId }: { view: MailView; accountId: string; threadId: string }) {
+/** A conversation, or only one of its messages (`messageId`, when conversations are turned off). */
+function ThreadView({ view, accountId, threadId, messageId }: { view: MailView; accountId: string; threadId: string; messageId?: string }) {
   const { t } = useTranslation()
   const q = useThread(accountId, threadId)
   const account = useSettings((s) => s.accounts.find((a) => a.id === accountId))
@@ -919,9 +930,10 @@ function ThreadView({ view, accountId, threadId }: { view: MailView; accountId: 
   const back = () => goMail(view)
   // Messages that were unread when the conversation opened stay expanded after being marked read.
   const initiallyUnread = useRef<Set<string> | null>(null)
-  if (q.data && !initiallyUnread.current) initiallyUnread.current = new Set(q.data.filter((m) => !m.isRead).map((m) => m.id))
+  const data = q.data && messageId ? q.data.filter((m) => m.id === messageId) : q.data
+  if (data && !initiallyUnread.current) initiallyUnread.current = new Set(data.filter((m) => !m.isRead).map((m) => m.id))
 
-  const all = q.data ?? []
+  const all = data ?? []
   const viewingTrash = folder === 'trash' || folder === 'spam'
   const messages = viewingTrash ? all : all.filter((m) => m.folderKind !== 'trash' && m.folderKind !== 'spam')
   const latest = [...messages].reverse().find((m) => !m.isDraft) ?? messages[messages.length - 1]
@@ -936,7 +948,7 @@ function ThreadView({ view, accountId, threadId }: { view: MailView; accountId: 
     const run = () => {
       autoDone.current = true
       const ids = initiallyUnread.current
-      const targets = (q.data ?? []).filter((m) => ids?.has(m.id) && !m.isRead)
+      const targets = all.filter((m) => ids?.has(m.id) && !m.isRead)
       if (targets.length) void mailActions.setRead(targets, true)
     }
     if (markReadPref === 'open') {
@@ -971,7 +983,7 @@ function ThreadView({ view, accountId, threadId }: { view: MailView; accountId: 
         </div>
       </div>
     )
-  if (!messages.length) return <EmptyState icon="mail" title={t('mail.threadGone')} body={<a href={mailHref(view)}>{t('mail.back')}</a>} />
+  if (!messages.length) return <EmptyState icon="mail" title={messageId ? t('mail.messageGone') : t('mail.threadGone')} body={<a href={mailHref(view)}>{t('mail.back')}</a>} />
 
   const inInbox = messages.filter((m) => m.folderKind === 'inbox')
   const archivable =
@@ -1122,7 +1134,13 @@ export function MailPage() {
           <FolderPicker view={view} />
         </div>
         {thread ? (
-          <ThreadView key={`${thread.accountId}|${thread.threadId}`} view={view} accountId={thread.accountId} threadId={thread.threadId} />
+          <ThreadView
+            key={`${thread.accountId}|${thread.threadId}|${thread.messageId ?? ''}`}
+            view={view}
+            accountId={thread.accountId}
+            threadId={thread.threadId}
+            messageId={thread.messageId}
+          />
         ) : (
           <MailList view={view} />
         )}

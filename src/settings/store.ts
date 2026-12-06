@@ -115,6 +115,8 @@ export interface Settings {
   notifyAtStart: boolean
   /** Leave PEC (certified email) accounts out of the mail lists ("PEC" chip turned off) */
   hidePec: boolean
+  /** Group mail into conversations; false lists and opens every message on its own ("Conversations" chip) */
+  mailThreads: boolean
   /** First day of the week in the calendar */
   weekStart: WeekStartPref
   /** Show the weather forecast (for the device's location) on the Today page */
@@ -181,6 +183,7 @@ export const defaultSettings: Settings = {
   notifyEvents: true,
   notifyAtStart: true,
   hidePec: false,
+  mailThreads: true,
   weekStart: 'monday',
   weather: true,
   exportBridge: false,
@@ -287,6 +290,7 @@ export function pickSettings(s: Settings): Settings {
     notifyEvents: s.notifyEvents ?? true,
     notifyAtStart: s.notifyAtStart ?? true,
     hidePec: s.hidePec ?? false,
+    mailThreads: s.mailThreads ?? true,
     weekStart: s.weekStart ?? 'monday',
     weather: s.weather ?? true,
     mapsApiKey: s.mapsApiKey || undefined,
@@ -343,6 +347,7 @@ export function parseSettingsJson(text: string): Settings {
   if (typeof s.notifyEvents === 'boolean') out.notifyEvents = s.notifyEvents
   if (typeof s.notifyAtStart === 'boolean') out.notifyAtStart = s.notifyAtStart
   if (typeof s.hidePec === 'boolean') out.hidePec = s.hidePec
+  if (typeof s.mailThreads === 'boolean') out.mailThreads = s.mailThreads
   if (s.weekStart === 'monday' || s.weekStart === 'sunday' || s.weekStart === 'auto') out.weekStart = s.weekStart
   if (typeof s.weather === 'boolean') out.weather = s.weather
   out.shortcuts = parseShortcuts(s.shortcuts)

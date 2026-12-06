@@ -31,14 +31,20 @@ export interface ThreadSummary {
   snoozedUntil?: number
   /** Messages of this thread in the current list (actions apply to these) */
   messages: MailSummary[]
+  /** Set when conversations are turned off: the row is this one message */
+  messageId?: string
 }
 
 export const threadKey = (accountId: string, threadId: string) => `${accountId}|${threadId}`
 
-export function groupThreads(messages: MailSummary[]): ThreadSummary[] {
+/** Where a list row opens: its conversation, or only its message when conversations are off. */
+export const threadRef = (th: ThreadSummary) => ({ accountId: th.accountId, threadId: th.threadId, ...(th.messageId ? { messageId: th.messageId } : {}) })
+
+/** Groups messages into conversations, or (`byThread` false) makes one row per message. */
+export function groupThreads(messages: MailSummary[], byThread = true): ThreadSummary[] {
   const map = new Map<string, MailSummary[]>()
   for (const m of messages) {
-    const k = threadKey(m.accountId, m.threadId)
+    const k = byThread ? threadKey(m.accountId, m.threadId) : `${threadKey(m.accountId, m.threadId)}|${m.id}`
     const list = map.get(k)
     if (list) list.push(m)
     else map.set(k, [m])
@@ -71,6 +77,7 @@ export function groupThreads(messages: MailSummary[]): ThreadSummary[] {
       tags: uniqueTags(ms.flatMap((m) => m.tags)),
       snoozedUntil: ms.some((m) => m.snoozedUntil) ? Math.min(...ms.flatMap((m) => m.snoozedUntil ?? [])) : undefined,
       messages: ms,
+      ...(byThread ? {} : { messageId: latest.id }),
     })
   }
   return out.sort((a, b) => b.date - a.date)
@@ -118,6 +125,7 @@ export function useMergedFolder(folder: ListTarget, onlyAccountId?: string, unre
     ? allAccounts.filter((a) => a.id === onlyAccountId && isMailCapable(a.id))
     : mailAccounts(allAccounts).filter((a) => !(hidePec && a.imap?.pec))
   const pollSec = useSettings((s) => s.pollIntervalSec)
+  const byThread = useSettings((s) => s.mailThreads)
   const [counts, setCounts] = useState<Record<string, number>>({})
   const key = `${targetKey(folder)}|${unread}`
   const [countsFolder, setCountsFolder] = useState(key)
@@ -154,10 +162,10 @@ export function useMergedFolder(folder: ListTarget, onlyAccountId?: string, unre
         cutoff = Math.max(cutoff, Math.min(...data.messages.map((m) => m.date)))
       }
     })
-    const threads = groupThreads(all).filter((t) => t.date >= cutoff)
+    const threads = groupThreads(all, byThread).filter((t) => t.date >= cutoff)
     return { threads, hasMore }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [results.map((r) => r.dataUpdatedAt).join(',')])
+  }, [results.map((r) => r.dataUpdatedAt).join(','), byThread])
 
   const errors = results
     .map((r, i) => (r.error ? { account: accounts[i], error: r.error as Error, refetch: r.refetch } : null))

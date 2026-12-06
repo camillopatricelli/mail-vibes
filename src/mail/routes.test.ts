@@ -15,6 +15,8 @@ describe('mail routes', () => {
       expect(parseMailParams(params(mailHref(view)))).toEqual({ view, thread: undefined })
       const thread = { accountId: 'microsoft:abc.def-1', threadId: 'AAQk/ab+c=' }
       expect(parseMailParams(params(mailHref(view, thread)))).toEqual({ view, thread })
+      const single = { ...thread, messageId: 'AAMk/m+1=' }
+      expect(parseMailParams(params(mailHref(view, single)))).toEqual({ view, thread: single })
     }
   })
 

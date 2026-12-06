@@ -4,7 +4,8 @@ import { href } from '../lib/router'
 import { accountLabel, useSettings } from '../settings/store'
 import { AccountBadge } from '../ui/components'
 import { Spinner } from '../ui/overlay'
-import { useMergedFolder } from './data'
+import { threadRef, useMergedFolder } from './data'
+import { mailHref } from './routes'
 
 /** "New or unread mail" panel of the Today page. */
 export function TodayMail() {
@@ -29,7 +30,7 @@ export function TodayMail() {
             const a = all.find((x) => x.id === th.accountId)
             return (
               <li key={th.key} style={{ borderLeftColor: a?.color }}>
-                <a href={href('mail', 'inbox', 't', th.accountId, th.threadId)}>
+                <a href={mailHref({ kind: 'well', folder: 'inbox' }, threadRef(th))}>
                   <span className="today-list__top">
                     {a && <AccountBadge color={a.color} label={accountLabel(a)} size={16} />}
                     <span className="title-small">{th.participants.map(displayName).join(', ')}</span>
