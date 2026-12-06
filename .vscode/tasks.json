@@ -1,0 +1,25 @@
+{
+  // Starts the Vite dev server (npm run dev) on http://localhost:5173 and keeps it running.
+  // Used by the launch profiles in launch.json; it can also be run alone via Terminal > Run Task.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "dev server",
+      "type": "npm",
+      "script": "dev",
+      // The sign-in redirect addresses are registered for port 5173, so never fall back to another port.
+      "args": ["--strictPort"],
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "vite",
+        "pattern": { "regexp": "^__never_matches__$" },
+        "background": {
+          "activeBegins": true,
+          "beginsPattern": "VITE",
+          "endsPattern": "Local:\\s+http"
+        }
+      },
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    }
+  ]
+}

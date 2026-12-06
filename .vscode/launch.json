@@ -1,0 +1,24 @@
+{
+  // Run (Ctrl+F5) or Run and Debug (F5): starts the dev server, then opens the app in a browser
+  // attached to the debugger, so breakpoints in src/ work. Stopping closes the browser;
+  // the dev server keeps running in its terminal (Terminal > Terminate Task to stop it).
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Mail Vibes (Edge)",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://localhost:5173",
+      "webRoot": "${workspaceFolder}",
+      "preLaunchTask": "dev server"
+    },
+    {
+      "name": "Mail Vibes (Chrome)",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5173",
+      "webRoot": "${workspaceFolder}",
+      "preLaunchTask": "dev server"
+    }
+  ]
+}
