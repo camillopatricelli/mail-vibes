@@ -139,7 +139,7 @@ body.is-dragging-event, body.is-dragging-event * { cursor: grabbing !important; 
 .rsvp--accepted { color: #188038; }
 .rsvp--declined { color: var(--md-sys-color-error); }
 .rsvp--tentative, .rsvp--needsAction, .rsvp--none { color: var(--md-sys-color-on-surface-variant); }
-.event-description { min-width: 0; max-height: 260px; overflow: auto; overflow-wrap: anywhere; }
+.event-description { min-width: 0; overflow-wrap: anywhere; }
 .event-description p { margin: 0 0 8px; }
 .event-rsvp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--md-sys-color-outline-variant); }
 .event-rsvp > span { margin-right: auto; }
@@ -157,7 +157,16 @@ body.is-dragging-event, body.is-dragging-event * { cursor: grabbing !important; 
 .event-form__times .select { flex: none; }
 .event-form__grow { flex: 1; min-width: 0; }
 .event-form__grow.text-field--outlined { flex: 1; }
-.event-form__description { font: inherit; padding: 8px 12px; border: 1px solid var(--md-sys-color-outline); border-radius: var(--md-sys-shape-xs); background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); resize: vertical; }
+.event-form__description { font: inherit; padding: 8px 12px; border: 1px solid var(--md-sys-color-outline); border-radius: var(--md-sys-shape-xs); background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); resize: vertical; overflow: hidden; }
+
+/* Long descriptions: a few lines, then "Show more" (see Expandable). */
+.expandable { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.expandable > .btn { margin-left: -12px; }
+.expandable__text { align-self: stretch; min-width: 0; }
+.expandable__text.is-clamped { max-height: 9.5em; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+.description-field { align-items: flex-start; }
+.description-field > .icon { margin-top: 2px; }
+.description-field__text { white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; padding: 2px 0; }
 .event-form__notice { display: flex; align-items: center; gap: 12px; margin-left: 40px; padding: 8px 12px; border-radius: var(--md-sys-shape-sm); background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
 .event-form__notice > span { flex: 1; }
 .checkbox { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }

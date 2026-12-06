@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { describe, describeOn, isLastOfMonth, nthOfMonth, sameRule, type Freq, type Recurrence } from '../lib/recurrence'
 import { useSettings } from '../settings/store'
@@ -7,6 +7,91 @@ import { Button, Icon, IconButton } from '../ui/components'
 import { addDays, fromDateKey, startOfDay, toDateKey, weekStartOf } from './dates'
 import { dateLocale } from './format'
 import { newPlacesSession, suggestPlaces, type PlaceSuggestion } from './places'
+
+// ---------- Description ----------
+
+/** Long text shown a few lines at a time, with a button to see all of it. */
+export function Expandable({ className, children, onClick }: { className?: string; children: ReactNode; onClick?: () => void }) {
+  const { t } = useTranslation()
+  const ref = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  const [overflows, setOverflows] = useState(false)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const check = () => setOverflows(el.scrollHeight > el.clientHeight + 1)
+    check()
+    const ro = new ResizeObserver(check)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [children, open])
+  return (
+    <div className="expandable">
+      <div ref={ref} className={['expandable__text', !open && 'is-clamped', className].filter(Boolean).join(' ')} onClick={onClick}>
+        {children}
+      </div>
+      {(overflows || open) && (
+        <Button variant="text" icon={open ? 'keyboard_arrow_up' : 'keyboard_arrow_down'} onClick={() => setOpen(!open)}>
+          {open ? t('calendar.showLess') : t('calendar.showMore')}
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The description of an event or task: read as plain text (a tap, or the pencil, turns it into a box
+ * to write in); the box grows with the text instead of scrolling. Empty, it is a box from the start.
+ */
+export function DescriptionField({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  const { t } = useTranslation()
+  const [editing, setEditing] = useState(!value.trim())
+  const focus = useRef(false)
+  const box = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`
+    if (focus.current) {
+      focus.current = false
+      el.focus()
+      el.setSelectionRange(el.value.length, el.value.length)
+    }
+  }, [value, editing])
+  const startEditing = () => {
+    // Selecting part of the text to copy it doesn't open the box.
+    if (window.getSelection()?.toString()) return
+    focus.current = true
+    setEditing(true)
+  }
+  if (!editing)
+    return (
+      <div className="event-form__row description-field">
+        <Icon name="subject" />
+        <div className="event-form__grow">
+          <Expandable className="description-field__text body-medium" onClick={startEditing}>
+            {value}
+          </Expandable>
+        </div>
+        <IconButton icon="edit" label={t('calendar.editDescription', { name: label })} onClick={startEditing} />
+      </div>
+    )
+  return (
+    <label className="event-form__row">
+      <Icon name="subject" />
+      <textarea
+        ref={box}
+        className="event-form__description event-form__grow"
+        rows={3}
+        placeholder={label}
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </label>
+  )
+}
 
 // ---------- Repeat ----------
 

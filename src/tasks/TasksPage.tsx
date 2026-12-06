@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { addDays, fromDateKey, startOfDay, toDateKey, toTimeKey, withTime } from '../calendar/dates'
-import { RecurrenceField } from '../calendar/FormFields'
+import { DescriptionField, RecurrenceField } from '../calendar/FormFields'
 import { dateLocale } from '../calendar/format'
 import { describe, sameRule, type Recurrence } from '../lib/recurrence'
 import { navigate, useLocation } from '../lib/router'
@@ -350,10 +350,7 @@ export function TaskDialog({ task, onClose }: { task: ShownTask; onClose: () => 
         }}
       >
         <input className="event-form__title" value={title} onChange={(e) => setTitle(e.target.value)} aria-label={t('tasks.title')} placeholder={t('tasks.title')} autoFocus />
-        <label className="event-form__row">
-          <Icon name="subject" />
-          <textarea className="event-form__description event-form__grow" rows={4} placeholder={t('tasks.notes')} aria-label={t('tasks.notes')} value={notes} onChange={(e) => setNotes(e.target.value)} />
-        </label>
+        <DescriptionField label={t('tasks.notes')} value={notes} onChange={setNotes} />
         {fileStore ? (
           <FilesField staged={staged} store={fileStore} />
         ) : (

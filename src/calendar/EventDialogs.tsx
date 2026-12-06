@@ -16,7 +16,7 @@ import { calendarFor, calendarKey } from './api'
 import { calendarActions, useCalendars, type ShownEvent } from './data'
 import { addDays, fromDateKey, startOfDay, toDateKey, toTimeKey, withTime } from './dates'
 import { dateLocale, eventWhen } from './format'
-import { leadText, LocationField, RecurrenceField, RemindersField } from './FormFields'
+import { DescriptionField, Expandable, leadText, LocationField, RecurrenceField, RemindersField } from './FormFields'
 import { mapsUrl } from './places'
 import { FilesField, FilesView, LinksField, LinksView, useStagedFiles } from './ItemFiles'
 import type { Address } from '../mail/types'
@@ -208,7 +208,11 @@ export function EventDetails({ event, onClose, onEdit }: { event: ShownEvent; on
         {description && (
           <div className="event-details__row">
             <Icon name="subject" />
-            <div className="event-description body-medium" dangerouslySetInnerHTML={{ __html: description }} />
+            <div className="event-form__grow">
+              <Expandable className="event-description body-medium">
+                <div dangerouslySetInnerHTML={{ __html: description }} />
+              </Expandable>
+            </div>
           </div>
         )}
         {event.hasFiles && filesOf && (
@@ -682,10 +686,7 @@ export function EventEditor({ target, onClose }: { target: EditorTarget; onClose
           </div>
         </div>
 
-        <label className="event-form__row">
-          <Icon name="subject" />
-          <textarea className="event-form__description event-form__grow" rows={4} placeholder={t('calendar.description')} aria-label={t('calendar.description')} value={description} onChange={(e) => setDescription(e.target.value)} />
-        </label>
+        <DescriptionField label={t('calendar.description')} value={description} onChange={setDescription} />
 
         {fileStore && <FilesField staged={staged} store={fileStore} />}
         {provider?.supportsLinks && <LinksField value={links} onChange={setLinks} />}
