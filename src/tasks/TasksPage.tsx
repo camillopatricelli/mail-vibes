@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { addDays, fromDateKey, startOfDay, toDateKey, toTimeKey, withTime } from '../calendar/dates'
-import { DescriptionField, RecurrenceField } from '../calendar/FormFields'
+import { DescriptionField, Expandable, RecurrenceField } from '../calendar/FormFields'
 import { dateLocale } from '../calendar/format'
 import { describe, sameRule, type Recurrence } from '../lib/recurrence'
 import { navigate, useLocation } from '../lib/router'
 import { accountLabel, accountLongLabel, useSettings } from '../settings/store'
 import { AccountBadge, Button, Icon, IconButton } from '../ui/components'
 import { Dialog, Spinner } from '../ui/overlay'
-import { AddLink, FilesField, LinksView, linksIn, useStagedFiles } from '../calendar/ItemFiles'
+import { AddLink, FilesField, FilesView, LinksView, linksIn, useStagedFiles } from '../calendar/ItemFiles'
 import { notesWithoutMail } from './mailLink'
 import { openMailLink } from './mailOpen'
 import { defaultListKey, listKey, taskActions, tasksFor, toggleTaskList, useTaskLists, useTasks, type ShownTask } from './data'
@@ -259,7 +259,160 @@ export function ReminderField({ value, onChange, due, compact }: { value: string
   )
 }
 
+/** A task opens to be read; Edit turns it into the form. */
 export function TaskDialog({ task, onClose }: { task: ShownTask; onClose: () => void }) {
+  const [editing, setEditing] = useState(false)
+  return editing ? <TaskEditor task={task} onClose={onClose} /> : <TaskDetails task={task} onClose={onClose} onEdit={() => setEditing(true)} />
+}
+
+/** The task's linked email, with buttons to open it here or on the web. */
+function MailLinkRow({ task, onClose }: { task: ShownTask; onClose: () => void }) {
+  const { t } = useTranslation()
+  if (!task.mail) return null
+  return (
+    <div className="event-form__row body-medium">
+      <Icon name="mail" />
+      <span className="event-form__grow">{task.mail.subject || t('tasks.linkedMail')}</span>
+      <Button
+        variant="tonal"
+        icon="mail"
+        onClick={() => {
+          if (!task.mail) return
+          onClose()
+          void openMailLink(task.mail, task.accountId)
+        }}
+      >
+        {t('tasks.openMail')}
+      </Button>
+      {task.mail.url && (
+        <a className="icon-btn icon-btn--standard" href={task.mail.url} target="_blank" rel="noopener noreferrer" aria-label={t('tasks.openOnWeb')} title={t('tasks.openOnWeb')}>
+          <Icon name="open_in_new" />
+        </a>
+      )}
+    </div>
+  )
+}
+
+/** Read-only view of a task, with done, edit and delete. */
+function TaskDetails({ task, onClose, onEdit }: { task: ShownTask; onClose: () => void; onEdit: () => void }) {
+  const { t } = useTranslation()
+  const account = useSettings((s) => s.accounts.find((a) => a.id === task.accountId))
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const notes = (task.mail ? notesWithoutMail(task.notes) : task.notes).trim()
+  const fileStore = useMemo(() => tasksFor(task.accountId).files?.(task.accountId, task.listId, task.id), [task.accountId, task.listId, task.id])
+  const links = useMemo(() => (fileStore ? [] : linksIn(notes)), [fileStore, notes])
+  const run = async (f: () => Promise<void>) => {
+    setBusy(true)
+    setError('')
+    try {
+      await f()
+      onClose()
+    } catch (e) {
+      setError((e as Error).message)
+      setBusy(false)
+    }
+  }
+  const dates: [string, number][] = [
+    ...(task.start !== undefined && task.start !== task.due ? [[t('tasks.start'), task.start] as [string, number]] : []),
+    ...(task.due !== undefined ? [[t('tasks.due'), task.due] as [string, number]] : []),
+  ]
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={task.title || t('tasks.noTitle')}
+      className="event-dialog"
+      actions={
+        <>
+          {task.webLink && (
+            <a className="btn btn--text" href={task.webLink} target="_blank" rel="noopener noreferrer">
+              {t('tasks.openGoogle')}
+            </a>
+          )}
+          <span className="spacer" />
+          <Button variant="text" icon="delete" disabled={busy} onClick={() => confirm(t('tasks.confirmDelete')) && void run(() => taskActions.remove(task))}>
+            {t('tasks.delete')}
+          </Button>
+          <Button
+            variant="text"
+            icon={task.completed ? 'radio_button_unchecked' : 'check_circle'}
+            disabled={busy}
+            onClick={() => void run(() => taskActions.setCompleted(task, !task.completed))}
+          >
+            {task.completed ? t('tasks.markNotDone') : t('tasks.markDone')}
+          </Button>
+          <Button variant="tonal" icon="edit" disabled={busy} onClick={onEdit}>
+            {t('calendar.edit')}
+          </Button>
+        </>
+      }
+    >
+      <div className="event-details">
+        {notes && (
+          <div className="event-details__row">
+            <Icon name="subject" />
+            <div className="event-form__grow">
+              <Expandable className="task-details__notes body-medium">{notes}</Expandable>
+            </div>
+          </div>
+        )}
+        {links.length > 0 && (
+          <div className="event-details__row">
+            <Icon name="attach_file" />
+            <LinksView links={links} />
+          </div>
+        )}
+        {fileStore && task.hasFiles && (
+          <div className="event-details__row">
+            <Icon name="attach_file" />
+            <FilesView store={fileStore} accountId={task.accountId} itemId={task.id} />
+          </div>
+        )}
+        {dates.length > 0 && (
+          <div className="event-details__row">
+            <Icon name="event" />
+            <span className="task-details__dates">
+              {dates.map(([label, at]) => (
+                <span key={label}>
+                  <span className="body-small muted">{label}</span>
+                  <span className="body-medium">{dueLabel(at, t)}</span>
+                </span>
+              ))}
+            </span>
+          </div>
+        )}
+        {task.reminder !== undefined && (
+          <p className="event-details__row">
+            <Icon name="notifications" />
+            <span className="body-medium">{reminderLabel(task.reminder, t)}</span>
+          </p>
+        )}
+        {task.recurrence && (
+          <p className="event-details__row">
+            <Icon name="repeat" />
+            <span className="body-medium">{describe(task.recurrence, task.due ?? startOfDay(Date.now()), t, dateLocale())}</span>
+          </p>
+        )}
+        <p className="event-details__row">
+          <Icon name="task_alt" />
+          <span className="body-medium">
+            {task.listName}
+            {account && <span className="body-small muted"> · {account.email}</span>}
+          </span>
+        </p>
+        <MailLinkRow task={task} onClose={onClose} />
+        {error && (
+          <p className="field-error" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+    </Dialog>
+  )
+}
+
+function TaskEditor({ task, onClose }: { task: ShownTask; onClose: () => void }) {
   const { t } = useTranslation()
   const [title, setTitle] = useState(task.title)
   const [notes, setNotes] = useState(task.notes)
@@ -407,28 +560,7 @@ export function TaskDialog({ task, onClose }: { task: ShownTask; onClose: () => 
             {account && <span className="body-small muted"> · {account.email}</span>}
           </span>
         </p>
-        {task.mail && (
-          <div className="event-form__row body-medium">
-            <Icon name="mail" />
-            <span className="event-form__grow">{task.mail.subject || t('tasks.linkedMail')}</span>
-            <Button
-              variant="tonal"
-              icon="mail"
-              onClick={() => {
-                if (!task.mail) return
-                onClose()
-                void openMailLink(task.mail, task.accountId)
-              }}
-            >
-              {t('tasks.openMail')}
-            </Button>
-            {task.mail.url && (
-              <a className="icon-btn icon-btn--standard" href={task.mail.url} target="_blank" rel="noopener noreferrer" aria-label={t('tasks.openOnWeb')} title={t('tasks.openOnWeb')}>
-                <Icon name="open_in_new" />
-              </a>
-            )}
-          </div>
-        )}
+        <MailLinkRow task={task} onClose={onClose} />
         {task.webLink && (
           <a className="btn btn--text" href={task.webLink} target="_blank" rel="noopener noreferrer">
             {t('tasks.openGoogle')}

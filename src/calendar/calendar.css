@@ -166,6 +166,9 @@ body.is-dragging-event, body.is-dragging-event * { cursor: grabbing !important; 
 .expandable__text.is-clamped { max-height: 9.5em; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
 .description-field { align-items: flex-start; }
 .description-field > .icon { margin-top: 2px; }
+.task-details__notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+.task-details__dates { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.task-details__dates > span { display: flex; flex-direction: column; }
 .description-field__text { white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; padding: 2px 0; }
 .event-form__notice { display: flex; align-items: center; gap: 12px; margin-left: 40px; padding: 8px 12px; border-radius: var(--md-sys-shape-sm); background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
 .event-form__notice > span { flex: 1; }
